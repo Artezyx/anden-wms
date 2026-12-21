@@ -2,13 +2,43 @@
 
 Control de recibo, acondicionamiento, inventario y devoluciones por lote para un centro de distribución. La vista principal separa las piezas disponibles de las que esperan inspección o dictamen.
 
-![Panel de inventario de Andén WMS](panel.png)
+En **Jefatura** puedes distribuir el trabajo, revisar la capacidad por área y preparar el informe del turno. La pestaña **Almacén** conserva los saldos y movimientos por lote.
+
+![Control de turno y proyección de capacidad](jefatura.png)
 
 ## Inicio
 
 Descarga el proyecto y abre **index.html** en Chrome o Edge. Funciona sin conexión y sin instalar dependencias. También puedes ejecutar `python -m http.server 8080 --bind 127.0.0.1` y abrir http://127.0.0.1:8080.
 
-## Operación del turno
+## Jefatura de operaciones
+
+Entra en **Jefatura** y selecciona la fecha y el turno. En la primera apertura se carga el turno matutino del día. Los demás periodos comienzan vacíos. El turno nocturno corresponde a la fecha en que inicia.
+
+1. **Planear.** En *Editar plan*, captura la meta y el ritmo previsto en piezas por hora-persona. Al inicio puedes copiar los saldos actuales de recibo, mesa y cuarentena. Define despacho según los pedidos comprometidos. Copiar de nuevo sustituye las tres primeras metas al guardar.
+2. **Asignar.** Registra una clave por colaborador y turno, un área, la meta individual, las horas previstas y la tarifa. Un permiso o una falta deja su carga pendiente de reasignación.
+3. **Revisar el avance.** Actualiza horas y piezas acumuladas en *Editar*. Si cambias el área, todo el avance de esa persona se reclasifica. La versión actual admite una sola área por persona y turno.
+4. **Informar.** Agrega los demás gastos y acuerdos en *Editar plan*. Exporta el CSV o elige *Imprimir / PDF* para compartir el corte. El CSV incluye tarifas individuales. Usa alias y limita el acceso al informe.
+
+### Cómo interpretar una alerta
+
+En el turno inicial, recibo tiene una meta de 680 piezas. Con una falta, solo quedan asignadas 340. El colaborador presente procesó 210 y le quedan tres horas. A 60 piezas por hora podría terminar con 390. La diferencia contra la meta es de **290 piezas**.
+
+Para evaluar una cobertura, agrega una persona en recibo con clave OP-07, meta de 340 piezas, cinco horas previstas y cero horas trabajadas. La proyección sube a 690 y el déficit baja a cero. La proyección supone que el ritmo y las horas disponibles se mantienen.
+
+| Indicador | Cálculo |
+| --- | --- |
+| Ausentismo | Faltas entre todas las personas programadas, incluidos permisos en el denominador. |
+| Productividad | Operaciones procesadas entre horas trabajadas por persona. |
+| Cumplimiento global | Suma del avance limitado a la meta de cada área entre la suma de metas. |
+| Capacidad proyectada | Producción acumulada más horas restantes del personal presente por ritmo del área, redondeado hacia abajo. |
+| Déficit | Suma de piezas faltantes por área al cierre proyectado. |
+| Costo por operación | Horas registradas por tarifa individual más otros gastos, dividido entre las operaciones procesadas. |
+
+Una pieza puede pasar por varias áreas y contar como una operación en cada una. Un guion indica que falta una base de cálculo. Los costos son operativos y no calculan nómina. La captura de productividad es manual y se mantiene separada de la bitácora del almacén. Restaurar el inventario conserva los turnos.
+
+## Almacén
+
+![Panel de inventario de Andén WMS](panel.png)
 
 El catálogo inicial contiene seis productos y 1,554 piezas físicas. De ellas, 632 están disponibles, 680 en recibo, 224 en acondicionamiento y 18 en cuarentena.
 
@@ -31,6 +61,9 @@ La aplicación guarda la información en localStorage por navegador y origen. Es
 ## Desarrollo
 
 - **src/operations.js** contiene el catálogo, las reglas de traslado y la carga inicial.
+- **src/planning.js** calcula capacidad, costos, asistencia y cumplimiento.
+- **src/management.js** gestiona turnos, personal e informes.
+- **tests/planning.test.js** verifica los indicadores y los límites de captura.
 - **src/ui.js** administra formularios, indicadores, impresión y exportación.
 - **src/layout.html** define la interfaz adaptable.
 - **tests/operations.test.js** verifica los controles y la conservación de saldos.

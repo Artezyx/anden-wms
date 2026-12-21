@@ -31,9 +31,39 @@ form,label{display:grid;gap:6px}form{gap:14px}label{font-size:13px;font-weight:6
 #error{color:#ac320c}.check{display:block}#tag{display:none}
 @media(max-width:760px){.cards{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:13px}.scroll{margin:12px -13px -8px}main{margin-top:20px}.tools{gap:6px}button,input{padding:9px}header{font-size:12px}nav button{font-size:13px}}
 @media print{header,main,dialog{display:none!important}#tag{display:block;border:2px solid;padding:5mm;width:95mm;font-size:15px}}
+header button{background:transparent;border:0;color:#d2e5eb}
+header button:hover,header button[aria-pressed=true]{color:white;background:#27505a}
+[hidden]{display:none!important}
+#management section{margin-bottom:16px}
+#management td,#management th{padding:12px}
+#management td:first-child,#management th:first-child{padding-left:20px}
+#management .tools label{gap:3px}
+#management p{line-height:1.5}
+#management .cards{margin:18px 0}
+#management .bar{margin:6px 0 0;height:6px;background:#ecf0f2;min-width:75px}
+.bar i{background:#0b8979}
+.notice{border-left:4px solid #d68628;background:#fff5e6;padding:12px 16px;color:#783d10;margin:14px 0;border-radius:5px;line-height:1.6}
+#management textarea{font:inherit;padding:8px}
+#details{display:grid;gap:12px}
+#details h2{margin-top:6px}
+#details input,#details select{width:100%}
+#details textarea{font:inherit;border:1px solid #d5dee2;border-radius:6px;padding:10px}
+#issue{color:#9b340c}
+#memo{white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{
+  body.reporting #management{display:block!important;margin:0;width:100%;font-size:10px}
+  body.reporting #tag,.reporting button,.reporting footer,.reporting .noprint{display:none!important}
+  .reporting .scroll{overflow:visible;margin:8px 0}
+  .reporting #management td,.reporting #management th{font-size:9px;padding:5px;white-space:normal;overflow-wrap:anywhere}
+  .reporting .cards{grid-template-columns:repeat(4,1fr)}
+  .reporting article,.reporting article .muted{background:white;color:black;padding:8px}
+  .reporting article b{font-size:16px}
+  .reporting section,.reporting tr{break-inside:avoid}
+  .reporting section{padding:8px}
+}
 </style>
-<header><div class="logo"><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#67e2c0" stroke-width="3"><path d="M2 26V10L16 3L30 10V26H2M9 26V14H23V26M9 20H23"/></svg>Andén <span>WMS</span></div>CEDIS Oriente &nbsp; / &nbsp; CDMX</header>
-<main>
+<header><div class="logo"><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#67e2c0" stroke-width="3"><path d="M2 26V10L16 3L30 10V26H2M9 26V14H23V26M9 20H23"/></svg>Andén <span>WMS</span></div><div class="tools"><button id="storage" aria-pressed="true">Almacén</button><button id="supervisor" aria-pressed="false">Jefatura</button></div></header>
+<main id="warehouse">
 <div class="line"><div><small>OPERACIONES &nbsp; / &nbsp; ALMACÉN 01</small><h1>Control de almacén</h1></div>
 <div class="tools"><button onclick="openForm('Enviar a mesa')">Movimiento</button><button class="primary" onclick="openForm('Recibir')">＋ Nuevo recibo</button></div></div>
 <div class="cards" id="cards"></div>
@@ -47,8 +77,21 @@ form,label{display:grid;gap:6px}form{gap:14px}label{font-size:13px;font-weight:6
 <div class="pair"><label id="refLabel">Documento</label><label>Responsable<input name="operator" maxlength="50" required></label></div>
 <label>Observaciones / ficha de control<input name="note" maxlength="150"></label>
 <div id="error" role="alert"></div><button class="primary">Guardar movimiento</button></form></dialog>
+<main hidden id="management">
+<div class="line"><div><small>CEDIS ORIENTE &nbsp; / &nbsp; JEFATURA</small><h1>Control de turno</h1></div>
+<div class="tools noprint"><label>Fecha<input id="date" type="date" required></label><label>Turno<select id="schedule"></select></label></div></div>
+<div class="line"><strong id="period"></strong><div class="tools"><button id="spreadsheet">Informe CSV ↓</button><button id="printReport">Imprimir / PDF</button><button class="primary" id="plan">Editar plan</button></div></div>
+<div id="summary"></div>
+<footer>Guardado local · Cada fecha y turno tiene su propio registro. Los cambios de jefatura no mueven inventario.</footer>
+</main>
+<dialog id="editor"><form id="managementForm">
+<div class="line"><h2 id="caption"></h2><button type="button" onclick="$('editor').close()">Cerrar</button></div>
+<div id="details"></div><div id="issue" role="alert"></div><button class="primary">Guardar cambios</button>
+</form></dialog>
 <div id="tag"></div>
 <script>
 /*OPERATIONS*/
 /*UI*/
+/*PLANNING*/
+/*MANAGEMENT*/
 </script></html>

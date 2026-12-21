@@ -104,16 +104,16 @@ $('entry').onsubmit=e=>{
     show(data.action==='Recibir'?1:4)
   } catch(err){$('error').textContent=err.message}
 }
-function downloadCSV(){
+function downloadCSV(rows=exportRows,filename=tabs[tab]){
   const cell=v=>{
     let s=String(v??'')
     if(typeof v==='string' && /^[=+@-]/.test(s.trim())) s="'"+s
     return '"'+s.replaceAll('"','""')+'"'
   }
-  const csv=exportRows.map(row=>row.map(cell).join(',')).join('\r\n')
+  const csv=rows.map(row=>row.map(cell).join(',')).join('\r\n')
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
-  a.download=tabs[tab]+'.csv'
+  a.download=filename+'.csv'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
