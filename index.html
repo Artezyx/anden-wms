@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andén · Control de almacén</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162d37;font:14px system-ui,sans-serif}
+header,nav,.line,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#102f37;color:white;padding:18px 5%;justify-content:space-between}
+.logo{font-size:23px;letter-spacing:-1px;font-weight:750}.logo span{font-weight:400;color:#a3c4cc;font-size:16px;letter-spacing:1px}
+svg{vertical-align:middle;margin-right:10px}
+main{width:min(90%,1250px);margin:32px auto}
+h1{font-size:30px;margin:4px 0 12px;letter-spacing:-1px}h2{font-size:17px;margin:0}
+.line{justify-content:space-between}small,.muted{color:#566e79}small{font-weight:650;letter-spacing:1px}
+button,input,select{font:inherit;border:1px solid #d5dee2;border-radius:7px;padding:10px 13px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#008172;color:#007363}
+.primary{background:#00796a;color:white;border-color:#00796a}.primary:hover{background:#006356;color:white}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+section,article{background:white;border:1px solid #dce4e7;border-radius:13px;padding:20px;min-width:0}
+article b{display:block;font-size:30px;margin:6px 0;font-variant-numeric:tabular-nums}
+article:first-child{background:#133b44;color:white}article:first-child .muted{color:#c3d8de}
+.bar{display:flex;overflow:hidden;border-radius:6px;height:12px;margin:18px 0 12px}
+.dot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+nav{margin:22px 0 14px;gap:4px}nav button{background:none;border:0;color:#506974}nav .on{background:#d7eee9;color:#006657}
+.scroll{overflow:auto;margin:15px -20px -12px}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:13px 15px;white-space:nowrap;border-bottom:1px solid #edf0f2}th{font-size:12px;background:#f6f8fa;color:#526973}
+td:first-child,th:first-child{padding-left:20px}td button{font-size:12px;padding:6px 9px}
+.good{color:#00796a;font-weight:700}.warn{color:#ac490c;font-weight:700}
+footer{padding:18px 0;color:#586f79;font-size:12px}
+dialog{border:0;border-radius:14px;width:min(500px,94vw);padding:24px;color:inherit}dialog::backdrop{background:#102b3799}
+form,label{display:grid;gap:6px}form{gap:14px}label{font-size:13px;font-weight:600}input,select{min-width:0;font-weight:400}
+#fields{display:grid;gap:12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair label{min-width:0}
+#error{color:#ac320c}.check{display:block}#tag{display:none}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:13px}.scroll{margin:12px -13px -8px}main{margin-top:20px}.tools{gap:6px}button,input{padding:9px}header{font-size:12px}nav button{font-size:13px}}
+@media print{header,main,dialog{display:none!important}#tag{display:block;border:2px solid;padding:5mm;width:95mm;font-size:15px}}
+</style>
+<header><div class="logo"><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#67e2c0" stroke-width="3"><path d="M2 26V10L16 3L30 10V26H2M9 26V14H23V26M9 20H23"/></svg>Andén <span>WMS</span></div>CEDIS Oriente &nbsp; / &nbsp; CDMX</header>
+<main>
+<div class="line"><div><small>OPERACIONES &nbsp; / &nbsp; ALMACÉN 01</small><h1>Control de almacén</h1></div>
+<div class="tools"><button onclick="openForm('Enviar a mesa')">Movimiento</button><button class="primary" onclick="openForm('Recibir')">＋ Nuevo recibo</button></div></div>
+<div class="cards" id="cards"></div>
+<section><div class="line"><h2>Distribución de existencias</h2><span id="diff"></span></div><div class="bar" id="bar"></div><div class="line" id="legend"></div></section>
+<nav id="tabs"></nav>
+<section><div class="line"><h2 id="title"></h2><div class="tools"><input type="search" id="query" placeholder="Buscar SKU, lote o folio" aria-label="Buscar"><button onclick="downloadCSV()">Exportar CSV ↓</button></div></div><div class="scroll"><table id="grid"></table></div></section>
+<footer class="line">Datos locales · Cantidades en piezas <button onclick="resetData()">Restaurar datos iniciales</button></footer>
+</main>
+<dialog id="modal"><form id="entry"><div class="line"><h2>Registrar operación</h2><button type="button" onclick="$('modal').close()">Cerrar</button></div>
+<label>Operación<select name="action" id="action"></select></label><div id="fields"></div>
+<div class="pair"><label id="refLabel">Documento</label><label>Responsable<input name="operator" maxlength="50" required></label></div>
+<label>Observaciones / ficha de control<input name="note" maxlength="150"></label>
+<div id="error" role="alert"></div><button class="primary">Guardar movimiento</button></form></dialog>
+<div id="tag"></div>
+<script>
+const catalog = {
+  'HG-104': 'Organizador modular 12 L',
+  'TX-218': 'Juego de toallas gris',
+  'HG-321': 'Termo de acero 750 ml',
+  'OF-412': 'Charola de escritorio',
+  'TX-503': 'Funda de cojín lino',
+  'HG-626': 'Contenedor hermético 2 L'
+}
+const steps = ['Recibo','Acondicionamiento','Disponible','Cuarentena','Despachado','Baja']
+const routes = {
+  'Enviar a mesa':[0,1], 'Liberar':[1,2], 'Retener':[0,3],
+  'Despachar':[2,4], 'Devolución':[4,3], 'Reacondicionar':[3,1], 'Dar de baja':[3,5]
+}
+function check(ok, message) {
+  if (!ok) throw Error(message)
+}
+function apply(db, form, time = new Date().toISOString()) {
+  const {action, id, sku, lot, ref, operator, note, location} = form
+  const qty = Number(form.qty)
+  check(Number.isSafeInteger(qty) && qty > 0 && qty <= 1000000, 'Revisa la cantidad de piezas.')
+  check(operator?.trim() && ref?.trim(), 'Indica responsable y documento.')
+  let row = db.rows.find(r => r.id === id)
+  if (action === 'Recibir') {
+    check(Object.hasOwn(catalog, sku) && lot?.trim() && location?.trim(), 'Falta producto, lote o ubicación.')
+    check(!db.rows.some(r => r.sku === sku && r.lot === lot), 'Ya existe ese lote para el producto.')
+    const expected = Number(form.expected)
+    check(Number.isSafeInteger(expected) && expected > 0 && expected <= 1000000, 'Revisa la cantidad esperada.')
+    check(expected === qty || note?.trim(), 'Documenta la diferencia contra la orden.')
+    row = {id:db.rows.length+1, sku, lot, location, expected, received:qty, balance:[qty,0,0,0,0,0]}
+    db.rows.push(row)
+  } else {
+    check(row && Object.hasOwn(routes,action), 'Elige una operación y un lote.')
+    const [from,to] = routes[action]
+    check(row.balance[from] >= qty, 'La cantidad supera el saldo de origen.')
+    if (action === 'Liberar') check(form.label && form.pack && form.review && note?.trim(), 'Completa la inspección y registra la referencia de la ficha revisada.')
+    if (from === 3 || to === 3) check(note?.trim(), 'Registra el motivo o dictamen.')
+    if (action === 'Devolución') {
+      const sent = db.log.filter(e=>e.id === id && e.ref === ref)
+        .reduce((n,e)=> n + (e.action === 'Despachar' ? e.qty : e.action === 'Devolución' ? -e.qty : 0),0)
+      check(sent >= qty, 'Revisa el folio de salida y las piezas pendientes de devolución.')
+    }
+    row.balance[from] -= qty
+    row.balance[to] += qty
+  }
+  db.log.unshift({time,id:row.id,sku:row.sku,lot:row.lot,action,qty,ref,operator,note,
+    inspection:action === 'Liberar' ? 'Etiqueta, empaque y ficha revisados' : ''})
+}
+function initial() {
+  const db = {rows:[],log:[]}
+  const orders = [
+    [420,420,420,420,180,12],[300,296,256,192,120,0],[240,240,200,160,80,6],
+    [180,180,180,180,60,0],[360,360,240,120,0,0],[480,480,0,0,0,0]
+  ]
+  let stamp = Date.now()-36*3600000
+  orders.forEach(([expected,received,table,ready,sent,returned],i)=>{
+    const id=i+1, sku=Object.keys(catalog)[i]
+    function move(action,qty,ref,note='') {
+      if (!qty) return
+      stamp += 40*60000
+      apply(db,{id,sku,lot:'LT-82'+id,location:'A0'+id+'-02',expected,qty,action,ref,note,
+        operator:['R. Mora','L. Cano','S. Vega'][i%3],label:true,pack:true,review:true},new Date(stamp).toISOString())
+    }
+    move('Recibir',received,'OC-510'+id,received!==expected?'Faltan cuatro piezas. Aviso al proveedor.':'')
+    move('Enviar a mesa',table,'OT-71'+id,'Mesa 02')
+    move('Liberar',ready,'QC-32'+id,'Ficha '+sku+' rev. 3')
+    move('Despachar',sent,'SAL-40'+id)
+    move('Devolución',returned,'SAL-40'+id,'Empaque dañado en tránsito')
+  })
+  return db
+}
+if (typeof module !== 'undefined') module.exports={initial,apply}
+
+const $ = id => document.getElementById(id)
+const esc = s => String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const fmt = n => n.toLocaleString('es-MX')
+const key = 'anden-v1'
+let db, tab=0, exportRows
+function save(next) {
+  localStorage.setItem(key,JSON.stringify(next))
+  db=next
+}
+if(localStorage.getItem(key)) db=JSON.parse(localStorage.getItem(key))
+else save(initial())
+window.addEventListener('storage',e=>{if(e.key===key) location.reload()})
+const tabs=['Inventario','Recibos','Acondicionamiento','Devoluciones','Bitácora']
+function show(i) {
+  tab=i
+  $('query').value=''
+  render()
+}
+function render(){
+  const sums=steps.map((_,i)=>db.rows.reduce((n,r)=>n+r.balance[i],0))
+  const total=sums.slice(0,4).reduce((a,b)=>a+b,0)
+  const cards=[['Existencia física',total,db.rows.length+' lotes registrados'],['Disponible',sums[2],'Listo para salida'],['En proceso',sums[0]+sums[1],'Recibo y mesa'],['Cuarentena',sums[3],'Pendiente de dictamen']]
+  $('cards').innerHTML=cards.map(([name,n,detail])=>'<article>'+name+'<b>'+fmt(n)+'</b><span class="muted">'+detail+'</span></article>').join('')
+  const colors=['#507bae','#eab452','#108675','#cd6044']
+  $('bar').innerHTML=colors.map((c,i)=>'<div style="background:'+c+';width:'+100*sums[i]/(total||1)+'%"></div>').join('')
+  $('legend').innerHTML=colors.map((c,i)=>'<span><i class="dot" style="background:'+c+'"></i>'+steps[i]+' · <strong>'+fmt(sums[i])+'</strong></span>').join('')
+  const count=db.rows.filter(r=>r.expected!==r.received).length
+  $('diff').innerHTML='<button class="warn" onclick="show(1)">'+count+(count===1?' recibo':' recibos')+' con diferencia ↗</button>'
+  $('tabs').innerHTML=tabs.map((t,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
+  table()
+}
+function table(){
+  const q=$('query').value.toLowerCase().trim()
+  let head, rows
+  const log=tab>=3
+  if(log){
+    head=['Fecha local','Operación','SKU','Lote','Piezas','Documento','Responsable','Observaciones','Inspección']
+    rows=db.log.filter(e=>tab===4 || ['Devolución','Retener','Reacondicionar','Dar de baja'].includes(e.action))
+      .map(e=>[new Date(e.time).toLocaleString('es-MX'),e.action,e.sku,e.lot,e.qty,e.ref,e.operator,e.note,e.inspection])
+  } else {
+    head=[['Producto','SKU','Lote','Ubicación','Recibo','En mesa','Disponible','Cuarentena'],
+      ['Producto','SKU','Lote','Orden','Esperado','Recibido','Diferencia','Observaciones'],
+      ['Producto','SKU','Lote','Ubicación','En mesa','En cuarentena']][tab]
+    rows=db.rows.slice().reverse().filter(r=>tab!==2||r.balance[1]+r.balance[3]).map(r=>{
+      const entry=db.log.find(e=>e.id===r.id && e.action==='Recibir')
+      const rest=[[r.location,...r.balance.slice(0,4)],[entry.ref,r.expected,r.received,r.received-r.expected,entry.note],[r.location,r.balance[1],r.balance[3]]][tab]
+      return [catalog[r.sku],r.sku,r.lot,...rest,r.id]
+    })
+  }
+  rows=rows.filter(r=>r.join(' ').toLowerCase().includes(q))
+  exportRows=[head,...rows.map(r=>r.slice(0,head.length))]
+  $('title').textContent=(tab===3?'Devoluciones y dictámenes':tabs[tab])+' · '+rows.length
+  $('grid').innerHTML='<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+(log?'':'<th>Acciones</th>')+'</tr></thead><tbody>'+
+    (rows.map(r=>{
+      const id=r.at(-1)
+      const cells=r.slice(0,head.length).map((v,i)=>'<td class="'+(i===6 && tab===0?'good':i===6 && tab===1 && v?'warn':'')+'">'+esc(v)+'</td>').join('')
+      return '<tr>'+cells+(log?'':'<td><button onclick="printTag('+id+')">Etiqueta</button></td>')+'</tr>'
+    }).join('')||'<tr><td colspan="9">Sin registros para esta vista.</td></tr>')+'</tbody>'
+}
+function printTag(id){
+  const r=db.rows.find(r=>r.id===id)
+  $('tag').innerHTML='<small>CEDIS ORIENTE · CONTROL INTERNO</small><h1>'+r.sku+'</h1>'+catalog[r.sku]+'<p>Lote <b>'+esc(r.lot)+'</b> · Ubicación <b>'+esc(r.location)+'</b></p>'
+  window.print()
+}
+function openForm(action){
+  $('entry').reset()
+  $('action').value=action
+  fields()
+  $('modal').showModal()
+}
+function fields(){
+  const action=$('action').value
+  $('error').textContent=''
+  const options=Object.entries(catalog).map(([sku,name])=>'<option value="'+sku+'">'+sku+' · '+name+'</option>').join('')
+  const amount='type="number" min="1" max="1000000" required'
+  let inputs=''
+  if(action==='Recibir'){
+    inputs='<label>Producto<select name="sku">'+options+'</select></label><div class="pair"><label>Lote<input name="lot" required maxlength="24"></label><label>Ubicación<input name="location" required maxlength="20"></label></div><label>Piezas esperadas<input name="expected" '+amount+'></label>'
+  } else {
+    const from=routes[action][0]
+    const lots=db.rows.filter(r=>r.balance[from]>0).map(r=>'<option value="'+r.id+'">'+r.sku+' · '+esc(r.lot)+' · '+r.balance[from]+' pzas.</option>')
+    inputs='<label>Lote en '+steps[from].toLowerCase()+'<select name="id" required>'+(lots.join('')||'<option value="">Sin saldo</option>')+'</select></label>'
+    if(action==='Liberar') inputs+=['label|Etiqueta e idioma revisados','pack|Empaque íntegro','review|Ficha y requisitos NOM aplicables revisados'].map(s=>{
+      const [name,title]=s.split('|')
+      return '<label class="check"><input type="checkbox" name="'+name+'" required> '+title+'</label>'
+    }).join('')
+  }
+  $('fields').innerHTML=inputs+'<label>Piezas'+(action==='Recibir'?' recibidas':'')+'<input name="qty" '+amount+'></label>'
+  $('refLabel').innerHTML=(action==='Devolución'?'Folio de salida original':action==='Recibir'?'Orden de compra':'Documento')+'<input name="ref" required maxlength="40">'
+}
+$('action').innerHTML=['Recibir',...Object.keys(routes)].map(a=>'<option>'+a+'</option>').join('')
+$('action').onchange=fields
+$('query').oninput=table
+$('entry').onsubmit=e=>{
+  e.preventDefault()
+  const data=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]))
+  data.id=Number(data.id)
+  for(const k of ['lot','location','ref']) if(data[k]) data[k]=data[k].toUpperCase()
+  try {
+    const next=structuredClone(db)
+    apply(next,data)
+    save(next)
+    $('modal').close()
+    show(data.action==='Recibir'?1:4)
+  } catch(err){$('error').textContent=err.message}
+}
+function downloadCSV(){
+  const cell=v=>{
+    let s=String(v??'')
+    if(typeof v==='string' && /^[=+@-]/.test(s.trim())) s="'"+s
+    return '"'+s.replaceAll('"','""')+'"'
+  }
+  const csv=exportRows.map(row=>row.map(cell).join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+  a.download=tabs[tab]+'.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function resetData(){
+  if(confirm('Se sustituirán los movimientos locales por los datos iniciales. ¿Continuar?')){save(initial());show(0)}
+}
+render()
+
+</script></html>

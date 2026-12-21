@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andén · Control de almacén</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162d37;font:14px system-ui,sans-serif}
+header,nav,.line,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#102f37;color:white;padding:18px 5%;justify-content:space-between}
+.logo{font-size:23px;letter-spacing:-1px;font-weight:750}.logo span{font-weight:400;color:#a3c4cc;font-size:16px;letter-spacing:1px}
+svg{vertical-align:middle;margin-right:10px}
+main{width:min(90%,1250px);margin:32px auto}
+h1{font-size:30px;margin:4px 0 12px;letter-spacing:-1px}h2{font-size:17px;margin:0}
+.line{justify-content:space-between}small,.muted{color:#566e79}small{font-weight:650;letter-spacing:1px}
+button,input,select{font:inherit;border:1px solid #d5dee2;border-radius:7px;padding:10px 13px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#008172;color:#007363}
+.primary{background:#00796a;color:white;border-color:#00796a}.primary:hover{background:#006356;color:white}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+section,article{background:white;border:1px solid #dce4e7;border-radius:13px;padding:20px;min-width:0}
+article b{display:block;font-size:30px;margin:6px 0;font-variant-numeric:tabular-nums}
+article:first-child{background:#133b44;color:white}article:first-child .muted{color:#c3d8de}
+.bar{display:flex;overflow:hidden;border-radius:6px;height:12px;margin:18px 0 12px}
+.dot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+nav{margin:22px 0 14px;gap:4px}nav button{background:none;border:0;color:#506974}nav .on{background:#d7eee9;color:#006657}
+.scroll{overflow:auto;margin:15px -20px -12px}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:13px 15px;white-space:nowrap;border-bottom:1px solid #edf0f2}th{font-size:12px;background:#f6f8fa;color:#526973}
+td:first-child,th:first-child{padding-left:20px}td button{font-size:12px;padding:6px 9px}
+.good{color:#00796a;font-weight:700}.warn{color:#ac490c;font-weight:700}
+footer{padding:18px 0;color:#586f79;font-size:12px}
+dialog{border:0;border-radius:14px;width:min(500px,94vw);padding:24px;color:inherit}dialog::backdrop{background:#102b3799}
+form,label{display:grid;gap:6px}form{gap:14px}label{font-size:13px;font-weight:600}input,select{min-width:0;font-weight:400}
+#fields{display:grid;gap:12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair label{min-width:0}
+#error{color:#ac320c}.check{display:block}#tag{display:none}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:13px}.scroll{margin:12px -13px -8px}main{margin-top:20px}.tools{gap:6px}button,input{padding:9px}header{font-size:12px}nav button{font-size:13px}}
+@media print{header,main,dialog{display:none!important}#tag{display:block;border:2px solid;padding:5mm;width:95mm;font-size:15px}}
+</style>
+<header><div class="logo"><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#67e2c0" stroke-width="3"><path d="M2 26V10L16 3L30 10V26H2M9 26V14H23V26M9 20H23"/></svg>Andén <span>WMS</span></div>CEDIS Oriente &nbsp; / &nbsp; CDMX</header>
+<main>
+<div class="line"><div><small>OPERACIONES &nbsp; / &nbsp; ALMACÉN 01</small><h1>Control de almacén</h1></div>
+<div class="tools"><button onclick="openForm('Enviar a mesa')">Movimiento</button><button class="primary" onclick="openForm('Recibir')">＋ Nuevo recibo</button></div></div>
+<div class="cards" id="cards"></div>
+<section><div class="line"><h2>Distribución de existencias</h2><span id="diff"></span></div><div class="bar" id="bar"></div><div class="line" id="legend"></div></section>
+<nav id="tabs"></nav>
+<section><div class="line"><h2 id="title"></h2><div class="tools"><input type="search" id="query" placeholder="Buscar SKU, lote o folio" aria-label="Buscar"><button onclick="downloadCSV()">Exportar CSV ↓</button></div></div><div class="scroll"><table id="grid"></table></div></section>
+<footer class="line">Datos locales · Cantidades en piezas <button onclick="resetData()">Restaurar datos iniciales</button></footer>
+</main>
+<dialog id="modal"><form id="entry"><div class="line"><h2>Registrar operación</h2><button type="button" onclick="$('modal').close()">Cerrar</button></div>
+<label>Operación<select name="action" id="action"></select></label><div id="fields"></div>
+<div class="pair"><label id="refLabel">Documento</label><label>Responsable<input name="operator" maxlength="50" required></label></div>
+<label>Observaciones / ficha de control<input name="note" maxlength="150"></label>
+<div id="error" role="alert"></div><button class="primary">Guardar movimiento</button></form></dialog>
+<div id="tag"></div>
+<script>
+/*OPERATIONS*/
+/*UI*/
+</script></html>
